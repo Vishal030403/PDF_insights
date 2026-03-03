@@ -1,0 +1,51 @@
+// prisma/schema.prisma
+// Run: npx prisma db push  →  creates ./prisma/dev.db
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model Document {
+  id          String    @id @default(cuid())
+  name        String
+  size        Int
+  mimeType    String
+  pageCount   Int?
+  status      String    @default("processing") // processing | ready | error
+  errorMsg    String?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  chunks      Chunk[]
+  messages    Message[]
+}
+
+model Chunk {
+  id          String   @id @default(cuid())
+  documentId  String
+  document    Document @relation(fields: [documentId], references: [id], onDelete: Cascade)
+  index       Int
+  text        String
+  // Embedding stored as pipe-separated floats for SQLite compatibility
+  // In production swap to pgvector or Pinecone
+  embedding   String?
+  createdAt   DateTime @default(now())
+
+  @@index([documentId])
+}
+
+model Message {
+  id          String   @id @default(cuid())
+  documentId  String
+  document    Document @relation(fields: [documentId], references: [id], onDelete: Cascade)
+  role        String   // user | assistant
+  content     String
+  createdAt   DateTime @default(now())
+
+  @@index([documentId])
+}
